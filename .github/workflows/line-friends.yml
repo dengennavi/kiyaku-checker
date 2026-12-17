@@ -1,0 +1,48 @@
+name: LINEの友だちの数を見る
+# 読むだけで、メッセージは送らない。LINEの鍵は Cloudflare の中継にしか無いので、中継の /friends（合言葉つき）から数をもらう。
+# 数は非公開の dengennavi/hq の reports/kiyaku-line-friends.txt に書き、7:05 の毎朝の確認がそれを読んで報告に載せる。
+# 定時実行は遅れたり抜けたりするので、5:10 と 6:40（日本時間）の2回動かす（同じ日の行は置き換えるので2回でも重ならない）。
+# 手動：Actions の画面、または gh workflow run line-friends.yml
+on:
+  schedule:
+    - cron: '10 20 * * *'
+    - cron: '40 21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: line-friends
+  cancel-in-progress: false
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dengennavi/hq
+          ssh-key: ${{ secrets.HQ_DEPLOY_KEY }}
+      - name: 友だちの数を読んで hq に書く
+        env:
+          FRIENDS_KEY: ${{ secrets.FRIENDS_KEY }}
+        run: |
+          json=$(curl -sf -m 30 -H "x-friends-key: $FRIENDS_KEY" https://kiyaku-line.kiyaku-line.workers.dev/friends)
+          echo "$json"
+          day=$(echo "$json" | jq -r .date)
+          row="$day followers=$(echo "$json" | jq .followers) blocks=$(echo "$json" | jq .blocks) friends=$(echo "$json" | jq .friends)"
+          f=reports/kiyaku-line-friends.txt
+          touch $f
+          { grep -v "^$day " $f || true; echo "$row"; } | sort > $f.new && mv $f.new $f
+          cat $f
+      - name: hq に送る
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add reports/kiyaku-line-friends.txt
+          git diff --cached --quiet && { echo "変わりなし"; exit 0; }
+          git commit -q -m "規約チェッカー LINEの友だちの数"
+          for i in 1 2 3; do
+            git push -q origin HEAD && exit 0
+            git pull -q --rebase origin HEAD
+          done
+          exit 1

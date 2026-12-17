@@ -61,6 +61,26 @@ async function health(env) {
   return Response.json({ line: "ng", status }, { status: 503 });
 }
 
+// 毎朝の報告用：/friends で前の日までのLINEの友だちの数を返す（合言葉 FRIENDS_KEY を x-friends-key で渡したときだけ）
+// 集計が終わっていない日は、その前の日を見る（最大4日前まで）
+async function friends(request, env) {
+  const key = request.headers.get("x-friends-key");
+  if (!env.FRIENDS_KEY || key !== env.FRIENDS_KEY) return new Response("forbidden", { status: 403 });
+  const token = await getToken(env);
+  const jstToday = Date.now() + 9 * 3600 * 1000;
+  for (let back = 1; back <= 4; back++) {
+    const day = new Date(jstToday - back * 86400 * 1000).toISOString().slice(0, 10);
+    const res = await fetch(`https://api.line.me/v2/bot/insight/followers?date=${day.replaceAll("-", "")}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) return Response.json({ error: res.status }, { status: 502 });
+    const d = await res.json();
+    if (d.status !== "ready") continue;
+    return Response.json({ date: day, followers: d.followers, blocks: d.blocks, friends: d.followers - d.blocks });
+  }
+  return Response.json({ error: "unready" }, { status: 503 });
+}
+
 // /setup-menu を開くと、まだ既定のメニューがなければ作って全員に出す（あれば何もしない）
 async function setupMenu(env) {
   const token = await getToken(env);
@@ -88,6 +108,7 @@ export default {
     if (request.method !== "POST") {
       const path = new URL(request.url).pathname;
       if (request.method === "GET" && path === "/health") return health(env);
+      if (request.method === "GET" && path === "/friends") return friends(request, env);
       if (path === "/setup-menu") return new Response(await setupMenu(env));
       return new Response("kiyaku-line ok");
     }
