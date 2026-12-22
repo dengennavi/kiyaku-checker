@@ -27,6 +27,7 @@
 ## 開発
 - ビルド不要の静的サイト（HTML・CSS・JavaScript）
 - テスト：`node test/run.js`
+- 内部リンク・LINEボタンのテスト：`python3 test/links_test.py`（まとめページは `python3 tools/build_service_pages.py` で作り直す）
 - URLの点検（毎朝の報告用。重複URL・canonical・サイトマップ）：`python3 scripts/url_check.py`（テスト `python3 test/url_check_test.py`）
 - 精度の検証：`docs/validation-2026-11-07.md`
 - LINEボット：`line/`（Cloudflare Workers。Webと同じ判定エンジンを使う）

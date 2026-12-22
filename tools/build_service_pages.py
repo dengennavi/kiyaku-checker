@@ -15,6 +15,7 @@ import os
 BASE = "https://dengennavi.github.io/kiyaku-checker/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSS_VER = "20261115"
+LINE_URL = "https://line.me/R/ti/p/@823qtyqg"   # LINE公式アカウント @823qtyqg の友だち追加URL
 e = html.escape
 
 
@@ -44,11 +45,11 @@ def head(title, desc, path):
 """
 
 
-CTA = """<section class="card cta">
+CTA = f"""<section class="card cta">
   <p><b>ほかのサービスの規約も、貼るだけでチェックできます</b></p>
   <p class="muted">規約チェッカーは、利用規約を貼ると、解約・返金・免責などの気になる条項を色分けして表示する無料ツールです。規約はサーバーに送信されません。</p>
   <a class="btn primary block" href="../">規約チェッカーを使う（無料・登録不要）</a>
-  <a class="btn line block" href="https://line.me/R/ti/p/@823qtyqg" target="_blank" rel="noopener">LINEで使う（友だち追加）</a>
+  <a class="btn line block" href="{LINE_URL}" target="_blank" rel="noopener">LINEで使う（友だち追加）</a>
 </section>
 """
 
@@ -59,7 +60,17 @@ FOOT = """</main>
 """
 
 
-def service_page(s):
+def service_links(s, bills):
+    """サービスのページの下に出す案内（明細の請求名・ほかのサブスク探し）。"""
+    out = ['<section class="card"><p class="label">あわせて読む</p><ul>\n']
+    for b in bills:
+        out.append(f'  <li>カード明細の請求名 → <a href="../billing/{b["slug"]}.html">{e(b["h1"])}</a></li>\n')
+    out.append('  <li>ほかにも払い続けているサブスクがないか → <a href="../sub-finder/">サブスク発見（カード明細を貼るだけ）</a></li>\n')
+    out.append("</ul></section>\n")
+    return "".join(out)
+
+
+def service_page(s, bills):
     path = f"services/{s['slug']}.html"
     short = s["name"].split("（")[0]
     title = f"{short}の解約・返金・自動更新｜利用規約に書いてあること"
@@ -74,6 +85,7 @@ def service_page(s):
         out.append(f'<section class="clause"><h2>{e(it["label"])}</h2>\n')
         out.append(f'<blockquote>{e(it["quote"])}<cite>{e(s["doc"])} {e(it["section"])}</cite></blockquote>\n')
         out.append(f"<p>{e(it['plain'])}</p></section>\n")
+    out.append(service_links(s, bills))
     out.append(CTA)
     out.append(FOOT)
     return path, "".join(out)
@@ -89,7 +101,7 @@ def index_page(services):
     for s in services:
         out.append(f'  <li><a href="{s["slug"]}.html"><b>{e(s["name"])}</b><span class="muted">{e(s["summary"][0])}</span></a></li>\n')
     out.append("</ul>\n")
-    out.append('<p class="card">💳 何に入っているか分からないときは <a href="../sub-finder/">サブスク発見（カード明細を貼るだけ）</a> で探せます。</p>\n')
+    out.append('<p class="card">💳 何に入っているか分からないときは <a href="../sub-finder/">サブスク発見（カード明細を貼るだけ）</a> で探せます。明細の「APPLE.COM/BILL」「GOOGLE *」などが何の請求かは <a href="../billing/">カード明細の請求名 辞典</a> へ。</p>\n')
     out.append('<p class="card">📦 ネット通販の「お試しのつもりが定期購入」は <a href="../teiki/">申し込む前に見る5か所</a> へ。</p>\n')
     out.append(CTA)
     out.append(FOOT)
@@ -102,10 +114,12 @@ def head2(title, desc, path, crumb):
         f'<header class="crumb"><a href="../">規約チェッカー</a> › <a href="./">明細の請求名</a>{(" › " + e(crumb)) if crumb else ""}</header>')
 
 
-FINDER = """<section class="card cta">
+FINDER = f"""<section class="card cta">
   <p><b>ほかにも払い続けているサブスクがないか、まとめて探す</b></p>
   <p class="muted">カードの明細を貼るだけで、入っているサブスクと解約する場所が分かります。明細はどこにも送信しません。</p>
   <a class="btn primary block" href="../sub-finder/">サブスク発見（明細を貼るだけ・無料）</a>
+  <a class="btn line block" href="{LINE_URL}" target="_blank" rel="noopener">LINEで調べる（友だち追加して明細を送るだけ）</a>
+  <p class="muted small">LINEで送った明細は、返信を作るために一時的に処理し、保存しません（<a href="../legal.html">プライバシーポリシー</a>）。</p>
   <a class="btn ghost block" href="../services/">サービス別 解約・返金のルール</a>
 </section>
 """
@@ -147,6 +161,7 @@ def billing_index(items):
     out.append("<p>カードの明細には、サービス名ではなく会社名や決済の名前が出ることがあります。分かりにくい請求名が何の請求かを、各社の公式ヘルプをもとにまとめました。</p>\n<ul class=\"svc\">\n")
     out += [f'  <li><a href="{b["slug"]}.html"><b>{e(b["label"])}</b><span class="muted">{e(b["h1"])}</span></a></li>\n' for b in items]
     out.append("</ul>\n")
+    out.append('<p class="card">📦 ネット通販の「お試し」のつもりで毎月届いているものがあるときは <a href="../teiki/">お試しのつもりが定期購入（申し込む前に見る5か所）</a> へ。</p>\n')
     out.append(FINDER)
     out.append(FOOT_BILL)
     return "billing/index.html", "".join(out)
@@ -158,7 +173,9 @@ def main():
     billing = json.load(open(os.path.join(ROOT, "data/billing.json"), encoding="utf-8"))
     names = {s["slug"]: s["name"] for s in services}
     os.makedirs(os.path.join(ROOT, "billing"), exist_ok=True)
-    pages = [service_page(s) for s in services] + [index_page(services)]
+    # サービス → そのサービスが出てくる請求名ページ（billing.json の related から逆に引く）
+    bills_of = {s["slug"]: [b for b in billing if s["slug"] in b["related"]] for s in services}
+    pages = [service_page(s, bills_of[s["slug"]]) for s in services] + [index_page(services)]
     pages += [billing_page(b, names) for b in billing] + [billing_index(billing)]
     for path, body in pages:
         with open(os.path.join(ROOT, path if path.endswith(".html") else path + "index.html"), "w", encoding="utf-8") as f:
