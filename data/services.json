@@ -861,7 +861,7 @@
     "plain": "値上げは前もって知らされ、今の期間の会費は変わりません。"
    }
   ],
-  "fetch": "curl"
+  "fetch": "chrome"
  },
  {
   "slug": "google-play",
