@@ -7,9 +7,11 @@
   - 引用が1か所でも見つからない → 終了コード 1（GitHub Actions が失敗としてメールで知らせる）
   - ページが読めなかっただけ（ロボット除けなど） → 「確認できず」と表示するが、失敗にはしない
   - 結果は check-result.md と check/status.json・check/report.md に書く
+  - 最後まで動いた日時を check/heartbeat.txt に書く（止まったことに気づくため）
   - 日本向けの規約で比べるため、このPC（日本）で毎日動かす（tools/run_daily_check.sh）。
     GitHub のサーバー（米国）から読むと米国向けの規約が出て、誤って「変更あり」になる
 """
+import datetime
 import html
 import json
 import os
@@ -84,6 +86,11 @@ def main():
         f.write("\n")
     with open(os.path.join(ROOT, "check/report.md"), "w", encoding="utf-8") as f:
         f.write(report + "\n")
+    # 最後まで動いた日時（日本時間）を1行。結果が変わらない日も毎回 GitHub に送り、
+    # 毎朝の報告（hq/reports/routines/static-sites-morning.md）が 48 時間より古ければ「止まった」と知らせる
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    with open(os.path.join(ROOT, "check/heartbeat.txt"), "w", encoding="utf-8") as f:
+        f.write(now.isoformat(timespec="seconds") + "\n")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as f:
