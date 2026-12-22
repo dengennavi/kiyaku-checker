@@ -11,6 +11,7 @@ data/services.json から services/<slug>.html と services/index.html を作り
 import html
 import json
 import os
+import subprocess
 
 BASE = "https://dengennavi.github.io/kiyaku-checker/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -182,11 +183,18 @@ def main():
         with open(os.path.join(ROOT, path if path.endswith(".html") else path + "index.html"), "w", encoding="utf-8") as f:
             f.write(body)
     urls = ["", "legal.html", "sub-finder/", "teiki/", "billing/", "services/"] + [f"billing/{b['slug']}.html" for b in billing] + [f"services/{s['slug']}.html" for s in services]
-    lastmod = max(s["checked"] for s in services)
+    fallback = max(s["checked"] for s in services)
+
+    def lastmod(u):
+        # lastmod はそのページのファイルを最後にコミットした日（全ページ同じ日付にしない）
+        f = u + "index.html" if u == "" or u.endswith("/") else u
+        r = subprocess.run(["git", "log", "-1", "--format=%cs", "--", f], cwd=ROOT, capture_output=True, text=True)
+        return r.stdout.strip() or fallback
+
     with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
         for u in urls:
-            f.write(f"  <url><loc>{BASE}{u}</loc><lastmod>{lastmod}</lastmod></url>\n")
+            f.write(f"  <url><loc>{BASE}{u}</loc><lastmod>{lastmod(u)}</lastmod></url>\n")
         f.write("</urlset>\n")
     print("pages:", len(pages))
 
