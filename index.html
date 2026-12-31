@@ -16,13 +16,20 @@
 <meta name="twitter:site" content="@kiyaku_checker">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=20261108c">
+<link rel="stylesheet" href="style.css?v=20261231a">
 </head>
 <body>
 <main>
 
 <!-- S01 ホーム -->
 <section id="S01" class="screen">
+  <div id="newyear" class="newyear" hidden>
+    <p class="ny-head">2027年 新年の規約</p>
+    <p><b>第1条</b><span>あけましておめでとうございます。</span></p>
+    <p><b>第2条</b><span>今年は、読んでから「同意する」。</span></p>
+    <p><b>第3条</b><span>本年もよろしくお願いいたします。</span></p>
+    <div class="ny-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
   <div class="hero">
     <div class="logo">📄</div>
     <h1>規約チェッカー</h1>
@@ -153,6 +160,16 @@
 </main>
 <footer><p>規約チェッカーは、公開している31項目のチェックルールとの一致を機械的に表示する無料ツールです。個別の契約について法律上の有効・無効を判断するものではなく、法的助言ではありません。表示されない条項にも問題がある可能性があります。個別の紛争のご相談はお受けしていません。重要な契約は弁護士等の専門家、または消費生活センター（188）にご相談ください。入力された規約はサーバーに送信・保存されません。</p><p><a href="legal.html">利用規約・プライバシーポリシー</a>｜運営：ノードワークス｜<a href="https://x.com/kiyaku_checker" target="_blank" rel="noopener">X @kiyaku_checker</a></p></footer>
 
+<script>
+    // 新年のあいさつ：日本時間 2027/1/1 0:00 〜 1/7 の終わりまで。開いたまま年を越した人にも0時に出す
+    (function () {
+      var from = Date.parse('2027-01-01T00:00:00+09:00'), to = Date.parse('2027-01-08T00:00:00+09:00');
+      var box = document.getElementById('newyear'), now = Date.now();
+      function open() { box.hidden = false; }
+      if (now >= from && now < to) open();
+      else if (now < from && from - now < 86400000) setTimeout(open, from - now + 50);
+    })();
+</script>
 <script src="config.js"></script>
 <script src="rules.js"></script>
 <script src="engine.js"></script>
